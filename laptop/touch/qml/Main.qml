@@ -42,6 +42,9 @@ Item {
     property real fireAlt: 20
     property real fireDrop: 20
     property real fireRadius: 24    // pham vi tim quanh diem cham, 0 = chi treo roi zoom
+    // Ha cach lua: go duoc tu backend.wpAltMin (1 m), duoi muc nay chi CANH BAO, khong chan
+    // (user 02/12/2026). Node fire_mission co san rieng min_drop, khong theo min_alt.
+    readonly property real fireDropWarn: 5
     onFireAltChanged: if (fireDrop > fireAlt) fireDrop = fireAlt  // khong leo len de tha
     function openFire() {
         var L = st.fireLim
@@ -49,7 +52,7 @@ Item {
             fireAlt = L.search
             fireDrop = Math.min(L.drop, L.search)
             fireRadius = L.radius
-        } else if (fireDrop < L.min || fireDrop > fireAlt)
+        } else if (fireDrop < backend.wpAltMin || fireDrop > fireAlt)
             fireDrop = Math.min(L.drop, fireAlt)
         if (fireRadius > L.radiusMax) fireRadius = L.radius
         ask("fire")
@@ -927,7 +930,8 @@ Item {
                     onValueModified: altRow.pick(value)
                 }
             }
-            // Ha cach lua bao nhieu m roi tha: tu min_alt cua node toi do cao bay.
+            // Ha cach lua bao nhieu m roi tha: tu wpAltMin (1 m) toi do cao bay; duoi
+            // fireDropWarn thi hien canh bao ben duoi, van cho chon.
             Flow {
                 id: dropRow
                 visible: win.pending === "fire"
@@ -942,7 +946,7 @@ Item {
                     font.pixelSize: 13 * f
                 }
                 Repeater {
-                    model: dropRow.visible ? backend.fireChips(st.fireLim.min, win.fireAlt) : []
+                    model: dropRow.visible ? backend.fireChips(backend.wpAltMin, win.fireAlt) : []
                     delegate: Chip {
                         text: modelData + " m"
                         selected: win.fireDrop === modelData
@@ -953,7 +957,7 @@ Item {
                     id: dropBox
                     objectName: "fireDropBox"
                     editable: true
-                    from: st.fireLim.min
+                    from: backend.wpAltMin
                     to: win.fireAlt
                     stepSize: 1
                     height: Math.max(38 * s, 34)
@@ -963,6 +967,16 @@ Item {
                     Binding on value { value: win.fireDrop }
                     onValueModified: dropRow.pick(value)
                 }
+            }
+            Text {
+                objectName: "fireDropWarn"
+                visible: win.pending === "fire" && win.fireDrop < win.fireDropWarn
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: tr("touch.fire_drop_low", {"m": win.fireDropWarn})
+                color: theme.WARN
+                font.pixelSize: 13 * f
+                font.bold: true
             }
             // Pham vi tim quanh diem cham: 0 toi max_search_radius cua node.
             Flow {

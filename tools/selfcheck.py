@@ -3212,6 +3212,14 @@ def check_touch(app):
         wait(50)
         assert drop_box.property("value") == 2 and "2 m" in slider.property("text"), (
             "thanh truot khong hien ha cach lua da chon")
+        warn = root.findChild(QQuickItem, "fireDropWarn")
+        assert drop_box.property("from") == 1, "o ha cach lua van kep theo min_alt cua node"
+        assert warn is not None and warn.isVisible(), "ha cach lua 2 m ma khong canh bao"
+        root.setProperty("fireDrop", 5)
+        wait(50)
+        assert not warn.isVisible(), "ha cach lua 5 m van canh bao (chi canh bao < 5 m)"
+        root.setProperty("fireDrop", 2)
+        wait(50)
         drag(1.0)
         got = rsent[-1][1]
         assert (got["alt"], got["drop"], got["radius"]) == (5.0, 2.0, 6.0), (

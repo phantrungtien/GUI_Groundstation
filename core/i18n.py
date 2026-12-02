@@ -639,6 +639,8 @@ STR = {
     "touch.wp_alt": ("Độ cao điểm", "Point altitude"),
     "touch.fire_alt": ("Bay tìm", "Search at"),
     "touch.fire_drop": ("Hạ cách lửa", "Drop above fire"),
+    "touch.fire_drop_low": ("⚠ Thả thấp hơn {m:.0f} m: sát lửa, nóng và khói — chắc chắn?",
+                           "⚠ Dropping below {m:.0f} m: close to fire, heat and smoke — sure?"),
     "touch.fire_radius": ("Phạm vi tìm", "Search radius"),
     "touch.wp_undo": ("Bỏ điểm cuối", "Remove last point"),
     "touch.wp_clear": ("Xoá nháp", "Clear draft"),
