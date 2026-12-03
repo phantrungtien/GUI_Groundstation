@@ -25,7 +25,7 @@ from core.i18n import t
 from laptop.commands import (MODES, NUDGE_HZ, NUDGE_V0, NUDGE_VMAX, WP_ALT_MAX,
                              WP_ALT_MIN, WP_ALTS,
                              WP_CONFIRM_S, Commands)
-from laptop.widgets.alerts import ERR_SEV, AlertBook
+from laptop.widgets.alerts import ERR_SEV, MAX_SEV, AlertBook
 from laptop.widgets.attitude import AttitudeDial
 from laptop.widgets.map_widget import MapWidget
 from laptop.widgets.telemetry_bar import (batt_level, gps_level, left_level, reserve_mah,
@@ -318,7 +318,9 @@ class Backend(QObject):
             # = None = "--"). Camera dung hinh thi model cung dang dem tren mot
             # canh cu -> khong hien.
             "persons": self.video_src.persons,
-            "alerts": [{"text": s, "crit": sev <= ERR_SEV} for s, sev in self.alerts.shown()],
+            # info = dong FIRE INFO/NOTICE (AlertBook cho qua rieng): nen xanh, khong phai canh bao
+            "alerts": [{"text": s, "crit": sev <= ERR_SEV, "info": sev > MAX_SEV}
+                       for s, sev in self.alerts.shown()],
             "ready": self._ready(armed is True),
             "warns": self._warns(armed, left, dist),
             # --- duong bay -----------------------------------------------

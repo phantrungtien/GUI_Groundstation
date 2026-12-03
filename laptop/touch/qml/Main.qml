@@ -477,7 +477,7 @@ Item {
                 width: parent.width
                 height: at.implicitHeight + 10 * s
                 radius: 8 * s
-                color: modelData.crit ? theme.CRIT : theme.WARN
+                color: modelData.crit ? theme.CRIT : modelData.info ? theme.OK : theme.WARN
                 // Cham = mo tab Thong bao toi dung dong nay, doc ca lich su quanh no
                 MouseArea { anchors.fill: parent; onClicked: backend.showMessage(modelData.text) }
                 Text {

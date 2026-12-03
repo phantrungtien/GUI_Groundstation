@@ -2897,6 +2897,14 @@ def check_flight_alerts(app):
 
     bus.emit("sik", "text", {"severity": 6, "text": "EKF3 IMU0 is using GPS"})
     assert shown() == [], "INFO khong duoc len man bay"
+    # ...tru INFO/NOTICE cua task Chua chay (user 03/12/2026): xanh, song TTL_WARN, duoi vang/do
+    bus.emit("sik", "text", {"severity": 6, "text": "FIRE: ĐÃ THẢ: sai lệch 0.05 m, cao 2.1 m"})
+    bus.emit("sik", "text", {"severity": 4, "text": "FIRE: Thiếu số đo mặt đất: mốc ARM"})
+    assert shown() == ["FIRE: Thiếu số đo mặt đất: mốc ARM", "FIRE: ĐÃ THẢ: sai lệch 0.05 m, cao 2.1 m"], shown()
+    ft.refresh()
+    assert [(r["crit"], r["info"]) for r in ft.state["alerts"]] == [(False, False), (False, True)], ft.state["alerts"]
+    assert shown(time.time() + TTL_WARN + 0.1) == [], "dong FIRE xanh phai tu tat"
+    a.clear()
 
     for _ in range(3):  # nhip lap cua FC: cung mot cau, mot dong, co dem
         bus.emit("sik", "text", {"severity": 2, "text": b"PreArm: RC not found\x00"})
@@ -3614,6 +3622,7 @@ def check_touch_flight(app):
 
         # --- SAN SANG ARM: bit PREARM_CHECK cua SYS_STATUS + ly do PreArm ------
         state(mode="GUIDED", armed=False, landed=True)
+        b.cmd._armed_at = 0.0   # bai tren vua ARM: day la DISARM da lau (vua DISARM - xem ben duoi)
         bus.emit_envelope({"src": "sik", "topic": "status", "ts": time.time(),
                            "data": {"SENSOR.prearm_check": "fail"}})
         bus.emit_envelope({"src": "sik", "topic": "text", "ts": time.time(),
@@ -3638,6 +3647,23 @@ def check_touch_flight(app):
         state(mode="GUIDED", armed=True, landed=False)
         b.refresh()
         assert b.state["ready"] is None, "da ARM ma van hien san sang ARM"
+        # Vua DISARM, bit PREARM con "ok" tu luc ARM (video bay that 03/12/2026: pin failsafe,
+        # "SAN SANG ARM" xanh 0,6 s): an di toi khi FC kiem lai, loi thi van hien ngay.
+        from laptop.commands import DISARM_QUIET_S
+        state(mode="LAND", armed=False, landed=True)
+        b.refresh()
+        assert b.state["ready"] is None, f"vua DISARM da bao san sang: {b.state['ready']}"
+        bus.emit_envelope({"src": "sik", "topic": "status", "ts": time.time(),
+                           "data": {"SENSOR.prearm_check": "fail"}})
+        b.refresh()
+        assert b.state["ready"] and not b.state["ready"]["ok"], "loi PreArm sau DISARM phai hien ngay"
+        bus.emit_envelope({"src": "sik", "topic": "status", "ts": time.time(),
+                           "data": {"SENSOR.prearm_check": "ok"}})
+        b.cmd._armed_at -= DISARM_QUIET_S + 0.1
+        b.refresh()
+        assert b.state["ready"] == {"ok": True, "text": "SẴN SÀNG ARM"}, b.state["ready"]
+        state(mode="GUIDED", armed=True, landed=False)
+        b.refresh()
 
         # --- vet bay: chi khi ARM, xoa lai moi lan ARM (nhu QGC) --------------
         # 23/10 21:40: vi tri dau (GPS 4 ve tinh) lech 88 m, chua ARM ma da co mot
@@ -3768,6 +3794,7 @@ def check_touch_flight(app):
         b.refresh()
         win.control_tab.show_flight(b.state)
         state(mode="GUIDED", armed=False, landed=True)
+        b.cmd._armed_at = 0.0   # DISARM da lau (DISARM_QUIET_S)
         bus.emit_envelope({"src": "sik", "topic": "param", "ts": time.time(),
                            "data": {"BATT_FS_LOW_ACT": 0.0}})
         bus.emit_envelope({"src": "sik", "topic": "status", "ts": time.time(),

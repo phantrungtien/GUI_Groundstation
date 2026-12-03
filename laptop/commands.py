@@ -36,6 +36,11 @@ THR_ZERO_MAX = 1013
 # FC nhac ly do PreArm moi ~31 s (do that log 144628): giu 40 s de dong ly do khong
 # nhap nhay giua hai lan nhac.
 PREARM_KEEP_S = 40.0
+# Bit PREARM luc dang bay la ket qua kiem tu luc ARM (FC thoi kiem khi da ARM, kiem lai
+# 1 Hz sau DISARM). Video bay that 03/12/2026: pin failsafe, vua DISARM thi "SAN SANG ARM"
+# xanh 0,6 s roi moi doi "PreArm: Battery". Tinh tu heartbeat ARM cuoi: heartbeat 1 Hz
+# + kiem 1 Hz + SYS_STATUS -> 3 s ~ 2 s sau luc thay DISARM. Trong khoang nay: "chua biet".
+DISARM_QUIET_S = 3.0
 
 CLIMB_CHECK_S = 6.0  # giay sau TAKEOFF moi doi chieu do cao that
 # Cam bien khoang cach duoi muc nay (cm) thi coi la con o duoi dat. Khung dang
@@ -103,6 +108,7 @@ class Commands(QObject):
         # PreArm -> bit False ca phien; log 155159 khong loi -> True tu giay dau.
         self._prearm = None     # ("ok"/"fail"/..., ts)
         self._prearm_why = {}   # ly do PreArm FC vua noi -> ts
+        self._armed_at = 0.0    # lan cuoi thay heartbeat ARM (fc_ready tu ghi)
         bus.on("status", self._on_status)
         bus.on("text", self._on_text)
         bus.on("ack", self._on_ack)
@@ -132,10 +138,17 @@ class Commands(QObject):
 
     def fc_ready(self):
         """(ok, [ly do]) theo bit PREARM_CHECK cua FC. ok None = chua biet / bit het tuoi.
-        Ly do lay tu cac dong "PreArm: ..." trong PREARM_KEEP_S; bo sach khi FC bao san sang."""
+        Ly do lay tu cac dong "PreArm: ..." trong PREARM_KEEP_S; bo sach khi FC bao san sang.
+        Bit "ok" trong DISARM_QUIET_S sau lan cuoi thay ARM: chua tin (con la bit luc ARM)."""
+        # ponytail: ghi luc ARM o day vi Backend goi ham nay 5 Hz ca luc dang bay; ai dung
+        # fc_ready ma khong goi deu thi phai nghe heartbeat qua bus.
+        if REGISTRY.value("heartbeat.armed") is True:
+            self._armed_at = time.time()
         if self._prearm is None or time.time() - self._prearm[1] > STALE:
             return None, []
         if self._prearm[0].startswith("ok"):
+            if time.time() - self._armed_at < DISARM_QUIET_S:
+                return None, []
             self._prearm_why.clear()
             return True, []
         now = time.time()
@@ -143,7 +156,7 @@ class Commands(QObject):
 
     def fc_forget(self):
         """Ngat ket noi: bo trang thai san sang cua chuyen cu."""
-        self._prearm, self._prearm_why = None, {}
+        self._prearm, self._prearm_why, self._armed_at = None, {}, 0.0
 
     def auto_block(self):
         """Ly do KHONG duoc giao viec tu bay (bat task / diem chay), None neu duoc.

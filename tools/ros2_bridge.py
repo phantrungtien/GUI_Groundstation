@@ -375,9 +375,11 @@ class Bridge(Node):
             # Bao len laptop, dung chi ghi log tren companion. Node thoat som la
             # chuyen thuong gap — vi du no doi khoi dong tu mat dat ma drone dang
             # bay san — va nguoi bay phai doc duoc ly do o tab Thong bao.
+            # Ly do dung la viec cua node (dong FIRE: ngay truoc). Bay that 03/12/2026: tha xong
+            # roi pin failsafe, tablet chi con "da ket thuc (ma 1)" vang - doc nhu task hong.
             if not self._hung(f"task {self.mission_name} chết giữa chừng (mã {code})"):
-                self.push("text", {"severity": 4,
-                                   "text": f"nhiệm vụ {self.mission_name} đã kết thúc (mã {code})"})
+                self.push("text", {"severity": 6, "text": f"nhiệm vụ {self.mission_name}: hoàn thành"} if code == 0
+                          else {"severity": 4, "text": f"nhiệm vụ {self.mission_name} dừng giữa chừng (mã {code})"})
             self.mission_proc, self.mission_name = None, ""
         self.hang, text = hang_step(self.hang, *(self.fc or (False, "")),
                                     self.mission_name, time.time())

@@ -7,6 +7,11 @@ Tab Thong bao giu HET lich su; day chi la cai phi cong phai thay NGAY ma khong
 roi ban do. Nen chi lay WARNING tro len, va gop dong trung: FC that lap lai
 PreArm moi ~30,7 s (do 15/09/2026 tren log 84 phut: dung 2 cau x 164 lan, khong
 co STATUSTEXT nao khac). Moi lan lap ma bat mot dong moi thi man hinh nhay suot.
+
+Ngoai le (user 03/12/2026, xem video bay that): dong INFO/NOTICE cua task Chua chay
+("FIRE: ...", node tren companion) cung len, nen XANH, song TTL_WARN, xep duoi vang/do.
+Truoc do 7 cau FIRE (phat hien chay, DA THA, ve...) chi nam trong tab Thong bao, phi
+cong khong biet task dang lam gi. INFO cua FC (EKF, GPS...) van khong len.
 """
 
 import re
@@ -14,6 +19,7 @@ import time
 
 MAX_SEV = 4  # MAV_SEVERITY: WARNING tro len (so nho = nang) — giong WARN_SEV tab Thong bao
 ERR_SEV = 3  # ERROR tro len: nen do, song lau
+TASK_PREFIX = "FIRE:"  # dong INFO/NOTICE cua task Chua chay: van len, nen xanh (user 03/12/2026)
 ROWS = 3
 # Song bao lau sau lan cuoi thay — nguoi dung chot 15/09/2026. Ngan hon nhip lap
 # 30,7 s cua PreArm nen dong PreArm hien 10 s roi tat ~20 s, toi lan FC nhac lai.
@@ -44,7 +50,7 @@ class AlertBook:
         if isinstance(text, bytes):  # cung phong nhu tab Thong bao
             text = text.decode("utf-8", "replace")
         text = (text or "").rstrip("\x00").strip()
-        if sev > MAX_SEV or not text:
+        if not text or sev > MAX_SEV and not text.startswith(TASK_PREFIX):
             return False
         now = time.time()
         it = self._items.get(alert_key(text))
