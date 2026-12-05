@@ -1486,6 +1486,23 @@ def check_mission_readonly(app):
         )
         thieu = [n for _, n in MISSIONS if n not in allowed]
         assert not thieu, f"ten nhiem vu bridge khong biet: {thieu}"
+        # Pin: so MAVROS dua cho FC chi do ap (do that Jetson 05/12/2026) phai thanh "khong biet",
+        # khong thi preflight tuong co do dong va bo canh bao "pin KHONG day".
+        import math
+        from types import SimpleNamespace as NS
+        fn = next(n for n in ast.walk(ast.parse(src))
+                  if isinstance(n, ast.FunctionDef) and n.name == "_on_batt")
+        ns = {"math": math}
+        exec(compile(ast.Module([fn], []), "ros2_bridge._on_batt", "exec"), ns)
+        got = []
+        me = NS(push=lambda topic, d: got.append(d))
+        ns["_on_batt"](me, NS(voltage=22.4, current=0.009999999776482582, percentage=-0.009999999776482582))
+        ns["_on_batt"](me, NS(voltage=23.1, current=-15.0, percentage=0.6))
+        assert got == [{"voltage": 22.4, "current": None, "remaining": None},
+                       {"voltage": 23.1, "current": 15.0, "remaining": 60}], got
+        from laptop import safety
+        assert "safe.not_full_v" in dict(safety.preflight({}, got[0]["voltage"], None, got[0]["current"])), \
+            "03/12: 22,4 V qua bridge ma khong canh bao pin khong day"
     finally:
         authority.unregister("sik")
         authority.unregister("remote")

@@ -232,7 +232,10 @@ class Bridge(Node):
     def _on_batt(self, m):
         self.push("battery", {
             "voltage": None if math.isnan(m.voltage) else m.voltage,
-            "current": None if math.isnan(m.current) else abs(m.current),
+            # MAVROS dao dau (xa = AM) va doi current_battery -1 ("khong biet", FC chi do ap: BATT_MONITOR 3)
+            # thanh +0,01 A chu khong NaN (do that Jetson 05/12/2026). Day 0,01 len thi GUI tuong co do dong,
+            # bo canh bao "pin KHONG day": 03/12 truoc chuyen 2 pin 22,4 V (~21%) ma tablet im.
+            "current": None if math.isnan(m.current) or m.current > 0 else abs(m.current),
             # FC khong biet % (battery_remaining = -1, vd BATT_CAPACITY = 0) thi
             # MAVROS dua -0,01 chu khong NaN — do that 04/10/2026. Day len nguyen
             # thi man bay hien "PIN -1%" do ruc va giong doc bao pin can. -1 la
